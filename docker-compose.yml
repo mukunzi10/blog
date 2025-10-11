@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  mariadb:
+    image: mariadb:latest
+    container_name: blog-container
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    environment:
+      MYSQL_ROOT_PASSWORD: Gustave@123
+      MYSQL_DATABASE: blog_db
+      MYSQL_USER: blog_user
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - blog-network
+
+  app:
+    build: .
+    container_name: blog-app
+    restart: unless-stopped
+    depends_on:
+      - mariadb
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: mariadb
+      DB_USER: root
+      DB_PASSWORD: Gustave@123
+      DB_NAME: blog_db
+      DB_PORT: 3306
+      NODE_ENV: development
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    networks:
+      - blog-network
+
+volumes:
+  mariadb_data:
+
+networks:
+  blog-network:
+    driver: bridge
